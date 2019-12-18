@@ -3,7 +3,7 @@
 openssl s_server -accept 1443 -www -key ecdsakey.pem -cert ecdsacert.pem
 openssl s_client -showcerts -connect localhost:1443
 
-###cURL client 
+### cURL client 
 curl https://localhost:16984 -v --tlsv1.2 -k --ciphers ECDHE-RSA-AES256-GCM-SHA384
 
 ### NMAP
