@@ -23,14 +23,21 @@
   - Put a Spot Block to prevent terminate of instance for 1hr to 6hrs. This is expensive that spot instance but lower than on-demand instance price.
   - Define Spot Fleet - Pool containing combination of spot instance and optionally on demand instance.
 - Hibernate: Save the RAM snapshot to root EBS volume during shutdown. EBS root volume should be encrypted to use Hibernate. During startup the ram snapshot is reloaded and thus instances are resumed in its processing. 
-- Billing - windows EC2 hourly billed
+- Billing - seconds/hours/annual billing. windows EC2 hourly billed
 - Service Limit: 20 EC2 per region
-- Virtualization using Nitro (KVM) or Zen (previous) 
+- Virtualization of EC2 using [XEN](https://cloudacademy.com/blog/aws-ami-hvm-vs-pv-paravirtual-amazon/) - sits on bare metal OS to create multiple guest OS running EC2
+  - Hardware Virtual Machine (HVM) - Requires no OS modification, with enhanced hardware capability the HVM is as performant as PV, Cost of performance is due to virtualization call to bare metal resource. 
+  - ParaVirtualization Machine (PV) - Guest OS running on PV has modified OS, efficient use of bare metal resource usage 
 - Lambda - Biling compute (duration of 100ms) and memory used (MB) and AWS X-Ray for debugging Lambda and each operations, a separate Lambda is triggered such that scaled out/horizontally. Lambda provides default execution timeout = 900s/15mins, Per region Concurrency Limit = 1000, 
   - Environment variable can be passed to be used in Lambda. This value can be encrypted using AWS Managed CMK, Customer Managed CMK (additional permission needs to be provided to Lambda for key usage) or Environment value can be client encrypted and then decrypted inside the Lambda Code (called in-transit) using KMS option.
-- EC2 (https://168.254.168.254/latest/user-data & https://168.254.168.254/latest/meta-data) 
-  - Meta Data - Instance informtion like IP, security  group.
-  - User Data - providing user data like script for installation/setup to be run on boot up.
+
+- EC2 Instance Metadata Service 
+  - Access via v1(Request/Response API), v2 (session - requires PUT for getting session, more secured)  
+  - Security: Only allows application running on that instance pull data as it runs service on *.254 (local link)
+  - Type (https://168.254.168.254/latest/user-data & https://168.254.168.254/latest/meta-data)
+    - Meta Data - Instance informtion like IP, security  group.
+    - User Data - providing user data like script for installation/setup to be run on boot up.
+
 - EC2 Instance States   - Pending (intermitent state before moving to Running), Running, Stopping (intermitent state before stopped or hibernating state before Stop State), Stopped, shuting-down (intermittent state before terminated), terminated (instance is terminated), rebooting (reboot state)
 - Auto Scaling Group - Support adding Lifecycle hooks like Launch or Terminate. So before the Instance are moved in/out of ASG, lifecycle event hook can be register to Pend the Launch or Terminate until a action like send logs/metric using cloud agent. 
 
