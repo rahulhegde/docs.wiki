@@ -1,5 +1,10 @@
 # <B> AWS Solution Architect Associate (SAA-C02) </B>
 
+### History
+v1.0.0 - Dec 2020 - Publish story
+v1.0.1 - Dec2021 - Review and revise content
+
+
 # Elastic Cloud Compute (EC2) 
 - Dedicated EC2 Instance Type
   - Dedicated Instance - Host machine hosting Dedicated Instance reserved for same AWS Account. Host machine can be shared with other non-dedicated instance from the same AWS Account. Reserved or On-Demand Dedicated Instance.
@@ -83,10 +88,11 @@
     - Service Consumer uses VPC Interface Endpoint to create a ENI in your VPC (Service Consumer). Service Consumer receives a private DNS (hosted zone) that gets attached to the subnet and thus used by instances launched in the subnet.
     - Service Provider creates VPC Endpoint Service in its own VPC using a Network Load Balancer. This NLB connects to multiple EC2/Target providing the same service or different services.
   - Similar setup can be used to exposed SAAS to on-premise using Direct Connect (again a private network setup i.e. non-public internet)
-- Elastic IP Pricing - 
-  - The Elastic IP address is associated with an EC2 instance, that is running, has only one Elastic IP address attached to it.
-  - The Elastic IP address is associated with an attached network interface, such as a Network Load Balancer or NAT gateway.
-  - Per Hour billing, Reattach Cost > 100/month
+
+- Elastic IP 
+  - Elastic IP is a public, static IPv4 address. 
+  - Can be attached to EC2 or NLB/Bastion/NAT or Network Interface. Can be added to DNS Route table.
+  - Per Hour billing if not attached to any instances, Reattach Cost > 100/month
 
 * VPC Transit Gateway
   * Connects multiple VPCs in Hub-Spoke Model.
@@ -153,6 +159,10 @@
   - Control the level of access to the user by setting permission boundary via Policy. 
   - So a user having Highest Access Policy, can now define a permission boundary to specific subset of the policy. This will limit the access boundary.   
 - Power User - Access to all AWS Services access IAM 
+- IAM Policy Types - Can be attached to User/Group/Role
+  - AWS Managed - Templates provided by AWS, Read-Only
+  - Customer Managed - Template created by Customer, scope to account across region
+  - Inline Policy - Policy created directly for that user/group/role and is not shared. Ex: Special priviledges for User1. 
 
 
 ### AWS Resource Access Manager
@@ -170,7 +180,7 @@
 # Simple Storage Service - S3
 - Object based storage different from block (EBS) or file based storage (EFS)
 - Durable (integrity of the data), Encryption at Rest & Transit, Available (access to the data), Scalable/Throughput, Global Scope, Access Control
-- 3500 PUT/COPY/POST/DELETE, 5500 GET/HEAD operations per prefix. Can have unlimited prefix like bucket-name/folder1/file.png - here /folder1 is prefix. Limitation can come through KMS API call, a region specific hard-limit (5500, 10K, 20K)
+- 3500 PUT/COPY/POST/DELETE, 5500 GET/HEAD operations per seconds per prefix. Can have unlimited prefix like bucket-name/folder1/file.png - here /folder1 is prefix. Limitation can come through KMS API call, a region specific hard-limit (5500, 10K, 20K)
 - Store a single object from 0 byte to 5 TeraBytes. Largest Single Object Put is 5GB however use 100MB multipart upload or download using byte-fetch rule using SDK. Using AWS Console is 160GB.
 - [Storage Classes](https://aws.amazon.com/s3/storage-classes/?nc=sn&loc=3) 
 - [S3 Pricing](https://aws.amazon.com/s3/pricing/)
@@ -259,8 +269,8 @@
     * Allows to en-force policy at bucket and object level through AWS console or XML.
   * Query Authentication Request or Pre-signed URL
     * Using IAM user having access to S3 object can generate a access id, secret key, token for temporary period.
-* Read Consistency Model after PUT/DELETE for new object and old object (from 2020)
-* Encryption at Rest
+* Strong Read Consistency Model after PUT/DELETE for new object and old object. Helpful for Datelake usecase.
+* Encryption at Rest (disabled by default)
   * Server Side Encryption - S3 Managed (SSE-S3)
     * Managed by AWS internally and each object encrypted using different key.    
     * Put/Post request contains x-amz-server-side-encryption: AES256
@@ -272,9 +282,9 @@
     * Every HTTPS request, client provides the key in the S3 request which is used to encrypt or decrypt the data.
   * Client Side Encryption
     * Client Encryption - Encypt at Client using Amazon Client  .
-* S3 Object Lock 
+* S3 Object Lock (disabled by default)
   - Retention of Object from Deletion i.e. Write Once and Read Many (WORM) for Regulatory Requirement or Extra Protection from Deletion
-  - Create S3 bucket with object locked enabled
+  - Create S3 bucket with object locked enabled and bucket versioning enabled.
   - Every object put in the bucket by default does not get retention mode. For this behavior, S3 object lock needs to be defined with default retention mode and retention period (days to years).
   - Retention Modes
     - Governance Mode - Only grant user permission to delete/extend retention period.
@@ -310,11 +320,6 @@
   - Tag, Resource Definition on the Object
   - Transfer Acceleration - Upload file to S3 using Cloudfront
   - S3 API Usage
-- IAM Policy Types - Can be attached to User/Group/Role
-  - AWS Managed - Templates provided by AWS, Read-Only
-  - Customer Managed - Template created by Customer, scope to account across region
-  - Inline Policy - Policy created directly for that user/group/role and is not shared. Ex: Special priviledges for User1. 
-
 
 ## Reference
 * https://aws.amazon.com/s3/faqs/
@@ -371,14 +376,14 @@ https://aws.amazon.com/s3/faqs/?nc=sn&loc=7
 * Types: 
   * Solid State Drive - Random or Random IO
     * gp2 - default, 16K IOPS, 128-256MB throughput, single attach, boot volume, Low Latency Apps, Credit Model based IO proessing
-    * io1 - IO Provisioned, 64K IOPS, upto 1000MB throughtput with Nitro EC2, single attach, IO Intensive, Consistent IOPS rate.
-    * io2 - IO Provisioned, 64K IOPS, Requires Nitro EC2, multi-attach, IO Intensive, Consistent IOPS rate, NoSQL, SQL Database
+    * io1 - IO Provisioned, 64K IOPS, upto 1000MB throughtput with Nitro EC2, single attach or mulit attach (availability specific region, nitro ec2 instance type), IO Intensive, Consistent IOPS rate.
+    * io2 - IO Provisioned, 64K IOPS, Requires Nitro EC2, multi-attach (avilability across regions, nitro ec2), IO Intensive, Consistent IOPS rate, NoSQL, SQL Database
   * Hard Disk Drive - Sequential, Large Processing
     * st1 - Throughput Optimized, Big Data, Log Processing, warehouses
     * sc1 - Cold HDD, lowest cost storage
 
-* Instance Store - Emphemeral Store, 
-  * Data is preserved on reboots but lost all other action terminated, Hibernate.
+* Instance Store - Emphemeral Store
+  * Data is preserved on reboots but lost all other action terminated, Hibernate
   * Instance is launched on same Host upon Reboot
   * Public/Private IP is preserved on instance reboot, only Private IP preserved on instance terminated/hibernate
   
@@ -453,15 +458,18 @@ https://aws.amazon.com/s3/faqs/?nc=sn&loc=7
   - Usage Plans - Identifies the throttle to API or Method 
 - Endpoint Types: edge-optimized (default, use cloudfront), regional (with region), private (using VPC endpoint as ENI)
 - Can import Swagger API definition - Migration
+- Some of the reason for using API gateway even through AWS Services (DynamoDB/S3) exposes API - https://aws.amazon.com/blogs/compute/using-amazon-api-gateway-as-a-proxy-for-dynamodb/
 
 
 ### Spot Instances/Fleet
 - 90% discount, 
 
 ### AWS Simple Notification Service
-- Provides publisher-subscriber model. 
+- Provides publisher-subscriber model - FIFO (300msg or 10MB per sec) v/s Standary effort (nearly unlimited msg per sec) 
 - Notification can be pushed to a Topic that is subscribed by multiple types of subscriber like SQS, SMS, Email, HTTP endpoint, Lambda.
-- Provides Message Filter - Message Filter attached to SNS Topic can decide on routing of message to the selective subscriber(s).
+- Provides Message Filter - Message Filter attached to SNS Topic can decide on routing of message to the selective subscriber(s).\
+- https://aws.amazon.com/sns/features/
+- Maximum message size - 256KB, higher message size possible by off-the-message store i.e. s3 upto 2GB and referencing it in the SNS message. Special extended java library usage required to use this capability.
 
 ### AWS Simple Queue Service (SQS)
 - Producer/Consumer responsible for sending, picking and deleting the message from the queue. (Size: 256Kb), Retention: Default: 4days, Min: 1d, Max: 14days)
@@ -473,7 +481,7 @@ https://aws.amazon.com/s3/faqs/?nc=sn&loc=7
     - Order & received only once
     - TPS  - 3000 (with batching)/300 (without batching) Message Processing per Second
     - Put a restriction alike blocked queue and hence low TPS. 
-- Message group is logical segregation for a single queue, especially for FIFO type queue - order of processing is maintained whereas for Standard Queue recommendation is to generate unique Message Group Id.   
+- Message group is logical segregation for a single physical queue, especially for FIFO type queue - order of processing is maintained whereas for Standard Queue recommendation is to generate unique Message Group Id.   
 - Visibility Timeout - Time before the message would re-appear for consumption in the queue if not deleted by consumer indicating processed successfully. default - 30s, max: 12h, min: 0sec.
 - Delay Queue - Queue level setting and the Message is not visible to consumer when first added. (default: 0s, max: 15mins)
 - Message Timer -  Message level setting is not visible to consumer, overides the queue level delay setting (default: 0sec, max: 15mins).
@@ -483,6 +491,13 @@ https://aws.amazon.com/s3/faqs/?nc=sn&loc=7
   - Consumer must use long polling to reduce frequent Get SQS calls and thus cost using ReceiveMessage (ReceiveMessageWaitTimeSeconds) attribute max time allowed 20secs. The Long Polling goes across all the SQS Server whereas Short Polling checks across few SQS server (based on weighted random distribution). 
 - Review the queue resource requirement using queue attribute - ApproximateNumberOfMessages (total number of messages on queue), ApproximateNumberOfMessagesDelayed (total number of message in delayed state), ApproximateNumberOfMessagesNotVisible (totol number of message in invisible state). Ideally the count should be zero.
 - SQS Extended Java SDK Library can be used to send messsages >256KB to 2GB. Uses S3 to store the message. 
+- Reference
+  - (JMS implementation for SQS](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/getting-started.html]
+  - (FIFO message consumption orderer by multiple consumer)[https://aws.amazon.com/blogs/compute/solving-complex-ordering-challenges-with-amazon-sqs-fifo-queues/]
+    - A3, A2, A1 - unless batch of messages are deleted by the consumer, another message A4 if arrives will not be visible to available consumer
+    - B3, B2, B1 and A3, A2, A1 - Two consumers can process message at a message group separation. Here An and Bn are two messages linked to Message Group A & B.
+    - B1, A1 - are message from two message group, a single consumer will get both the message from different message group in a single batch fetch.  
+
 
 ### AWS Simple Work Flow (SWF)
 - Task oriented work flow that includes human + application.
@@ -495,14 +510,16 @@ https://aws.amazon.com/s3/faqs/?nc=sn&loc=7
 
 ### AWS Kinesis
 - streaming service like Kafka
-- Three Types 
-  - Stream 
-    - Producer sends data to Kafka Stream (data or video)
-    - Data persistence 24hours (default) to 7days
-    - Consumer application like Spark/Machine Learning/Lambda will pull the data from stream for analysis and reporting
-  - FireHose 
-    - Producer generates data and directly sends to data store or data lakes like S3/ElasticSearch/Splunk/DynamoDB/Redshift.
-    - Not intermediate data storage inside fire-hose.
+ - Data Stream 
+   - Similar to producer sends data to Kafka Stream (log data | video )
+   - Retention - default 24hours, can be increased to 365days. Retention charges increases >24 hours
+   - Each stream is made up of multiple shards. Each data record (message) sent to the data stream is mapped to a unique shard using the partition key present in the message and assigned by producer together with message byte data .
+   - Each data record in the scope of shard is assigned a unique sequence number by Kinesis, 
+   - There is Read/Write limit per shard and hence data stream limit is cummulative performance aggregation of all shards.
+   - Consumer application like Spark/Machine Learning/Lambda will pull the data from stream for analysis and reporting
+   - Reference: [Key Concepts](https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html)
+  - AWS Kinesis Data FireHose (Managed Service)
+    - Provides ETL - Extract into Kinesis, transform using Lamda, Load in S3/Splunk/Redshift/API Gateway
   - Analytics 
     - Analytics service using Apache Flink that works with stream or Firehose.
 
@@ -574,7 +591,7 @@ https://aws.amazon.com/s3/faqs/?nc=sn&loc=7
   - General Guidance < 24hrs
 
 ### AWS Storage Gateway
-Provides on premise application to use AWS storage option without changing the application code.
+Provides on premise application to use AWS storage option (S3) by providing multiple interfaces and without changing the application code.
 
 - File Gateway
   - File Gateway provides a appliction, a NFS/SMB interface to store object in S3.
@@ -597,22 +614,25 @@ Provides on premise application to use AWS storage option without changing the a
 * Atomic Consistent - Provide ACID properties when performing operations across multiple tables with single AWS Region & AWS account.
 * Billing based - Read & Write throughput per table + Storage of Data + Data Transfer across region (replication if enabled using dynamo DB stream).
   - Write Capacity Unit - 1KB/Sec, Read Capacity Unit Strong Consistency - 4KB/sec, Eventual Consistency - 2 * 4KB/sec
-* Dynamo DB Accelerator (DAX) in-memory cache solution, for application requiring micro-sec latency. 
+* Dynamo DB Accelerator (DAX) in-memory cache solution, for application requiring single digit micro-sec latency. 
   - Billing per node (instance type) hour. 
   - Client code that create Dynamo DB object is changed with DAX object. Rest code remains unchanged.
   - Good: uses eventual consistency to fetch data from dynamo db
-  - Not Good: write intensive application, app that requires strong consistency read, app does not requires micro-latency. 
+  - Not Good: write intensive application, app that requires strong consistency read (passes processing to Dynamo DB), app does not requires micro-latency. 
 * Transaction Support (All or Nothing Task) - Financial (Credit & Debit type). Limits upto 25 Items/4MB data per transaction.
 * TTL is for marking the item expired and after 48hrs of expiry, the table items would be purged from the table. 
   - Configure attribute to be used as TTL and store the EPOCH time signifing the expiring time in the item. 
-* Partition of Dynamo DB for Performance
+* Partition is storage space and depending upon hash(partition key value), partition is choosed for storage.
+* Partition Key of Dynamo DB for Performance
   * Partition Key acts as shard to distribute no-sql data across servers or Dynamo DB Partitions/AZs.
     - Partition Key value must be unique. Combine 1 or more column value to form a Primary Key.
-    - Composite Key - Partition key + Sort can be specified to store same key partition key value in sorted order.
+    - Composite Key - Partition key + sort key 
+      - Partition key value is still used to find the partition 
       - Sort Key is used for orderering the value with the same Partition Key value. This is not used for computing the Partition.
       - There is no upper limit on the number of distinct sort key values per partition key value. AWS will allocate the required space. 
-  * Reference: [Dynamo DB Partition Text](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.Partitions.html)
-               [Primary Key](https://aws.amazon.com/blogs/database/choosing-the-right-dynamodb-partition-key/)
+  * Reference: 
+      - [Dynamo DB Partition Text](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.Partitions.html)
+      - [Dynamo DB Primary Key](https://aws.amazon.com/blogs/database/choosing-the-right-dynamodb-partition-key/)
 * Maximum size 400kb - includes Key + Value.
 * Provisioned mode (default) and On Demand Mode pay per request + data storage & backup, higher cost per request, use when traffic is uncertain/startup.
   * Auto Scaling Policy for Table in Provisioned Mode. Specfy Read and Write Capacity range when the table utilization hits utilization rate %. 
@@ -631,14 +651,14 @@ Provides on premise application to use AWS storage option without changing the a
 * Dynamo DB Global Tables - Multi-Master Replication, application can do local read/write in their region hosted global table, Conflict Resolution - Last writer win on reconcilation, Global Data table is eventually consistent. 
 * Example of Local Secondary Index (https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/LSI.html)
   * Table defines Primary Key and optionally sort Key. Sort key is not secondary index.
-  * Secondary Index is defined to collate the data in a form that can be used by a specific query on the table.
-  * Secondary Index uses Primary Key as base table to populate the data but sorts the data using secondary index i.e. another key.
+  * Secondary Index is defined to represent the same primary-key indexed data in a differnt sort order or form that can be used by a specific query on the table.
+  * Secondary Index uses Primary Key as base table information to populate the data but sorts the data using secondary index i.e. another key.
   * Must be created at the time of creating base tables. Local secondary indexes can be add/deleted/altered later on.
 * Example of Global Secondary Index 
   - Can be created later and the primary key is different from base table (ideally)
   - Can define similar sort key and can have multiple sort key definitions (like local secondary index) to it.
 * Query v.s Scan - Provides 1 MB of page-size, before it provides the next set.
-  - Query provides conditional scan using primary or composite key to reduce the number of items returned.
+  - Query provides conditional scan using primary or composite or secondary key to reduce the number of items returned.
   - Scan returns complete set of records present in the table.
 
 ### AWS Redshift
@@ -686,6 +706,7 @@ Provides on premise application to use AWS storage option without changing the a
 - Aurora Parallel Query - split the computation load of a query at the storage level across multiple CPUs. Thiss is not load-balancing/spliting of multiple queries.
 - Aurora or Serverless Single Instance - failover, in the same region with best effort v/s Aurora Replica/Serverless DR - failover changes the CNAME to another replicate in different AZ.
 - Aurora Global Database - Multi-Region Aurora Database deployment with cross-region replication delay < 1s. RTO (Recovery Time Objective) = 1mins and RPO (Recovery Point Objective) = 1sec. Primary (region) active and can have 16 secondary replicated databases that can be used for read-scalability cross-regions.
+  - Reference: https://aws.amazon.com/blogs/database/cross-region-disaster-recovery-using-amazon-aurora-global-database-for-amazon-aurora-postgresql/
 - Aurora (MySQL and PostgresQL) supports IAM DB Authentication.
   - An authentication token is a string of characters that you use instead of a password. 
   - After you generate an authentication token, it's valid for 15 minutes before it expires. If you try to connect using an expired token, the connection request is denied.
@@ -818,13 +839,14 @@ Provides on premise application to use AWS storage option without changing the a
 ### AWS Elastic Load Balancer
 - Application Load Balancer - 
   - HTTP/HTTPS traffic, Layer-7 or application-aware
-  - ALB routing is to the Target Group (EC2/Ips/Lambda). Need to define Target Group.   
+  - ALB defines listener containing protocol-ports and rules (http header) that defines which target group the request should be redirected for processing.
+  - Each Target Group contains targets of EC2 | Ips | Lambda.
   - ALB must be enabled in the subnet where the target group are defined. 
   - Support for Weighted Target Group (NLB does not have weighted target group)
 - Network Load Balancer
   - Layer-4, network-aware IP/Port, millions per secs
   - Need to define Target Group.
-  - Allows to define static IP, Elastic IP per Listener which can then be added to Route53.
+  - Allows to attach/define Elastic IP (static public IP) per listener which can then be added to Route53.
 - Classic Load Balancer - round round
   - Uses layer-7 function like sticky-session, x-Forwarded (source ip is stored in the HTTP header)
   - can be used for Layer-4
@@ -834,9 +856,9 @@ Provides on premise application to use AWS storage option without changing the a
 - Cross zone load balancing - enables ELB to send traffic across AZ EC2. Applicable for Classic Load Balancer only whereas in ALB, ALB must be defined in all the AZ where Target Zone are defined.
 - Path Pattern - Using Application Load Balancer, can send traffic to target group.
 - Relationship
-  - Single Target Group can have linked to ASG/IPs/Instances. 
+  - Single Target Group can have linked to ASG | IPs |Instances. 
   - ALB/NLB can define multiple Target Groups
-  - Each ALB can have mulitple Listeners Ports
+  - Each ALB/NLB can have mulitple Listeners
 - HTTP 504 - Gateway Timedout if the application is having the issue i.e. Endpoint  EC2/Database/Webserver.
 - Security Features
   - Perfect Secrecy Forwarder: safeguard eavesdropping of encypted data by use of unique random session key.
